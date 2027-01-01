@@ -176,6 +176,7 @@ internal object OpenSubtitles {
             setRequestProperty("Api-Key", key)
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "application/json")
+            instanceFollowRedirects = true
             if (body != null) {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
