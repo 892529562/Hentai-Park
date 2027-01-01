@@ -758,7 +758,6 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
                 dismiss = { subtitlePickerOpen = false },
                 onLoaded = { uri ->
                     externalSubtitleUri = uri
-                    subtitlePickerOpen = false
                 },
             )
         }
