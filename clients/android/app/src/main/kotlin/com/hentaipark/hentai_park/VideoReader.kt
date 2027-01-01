@@ -716,7 +716,7 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
         if (saveError) TextButton(onClick = { save() }) { Text(prefs.tr("保存失败，请重试")) }
         val fallbackControls = webTarget != null || error != null
         if (!fullscreen || error != null) Row(Modifier.displayCutoutPadding().horizontalScroll(rememberScrollState())) {
-            if (error == null && local == null) {
+            if (error == null && local == null && webTarget == null) {
                 TextButton(onClick = { subtitlePickerOpen = true }) { Text(prefs.tr("智能字幕")) }
             }
             if (!fallbackControls && work.chapters.size > 1) {
