@@ -96,7 +96,7 @@ internal object OpenSubtitles {
         val key = readApiKey(context)
         require(key.isNotBlank()) { "请先在字幕设置中填写 OpenSubtitles API Key" }
         val languages = "en,zh-cn,zh-tw"
-        val query = "query=" + encode(title.trim().lowercase()) + "&languages=" + encode(languages)
+        val query = "languages=" + encode(languages) + "&query=" + encode(title.trim().lowercase())
         val json = request("$BASE/subtitles?$query", "GET", key, null)
         val rows = json.optJSONArray("data") ?: JSONArray()
         buildList {
@@ -142,17 +142,21 @@ internal object OpenSubtitles {
         require(fileId > 0)
         val key = readApiKey(context)
         require(key.isNotBlank()) { "请先配置 OpenSubtitles API Key" }
-        val body = JSONObject().put("file_id", fileId).toString().toByteArray(StandardCharsets.UTF_8)
+        val body = JSONObject().put("file_id", fileId).put("sub_format", "srt").toString().toByteArray(StandardCharsets.UTF_8)
         val response = request("$BASE/download", "POST", key, body)
         val link = response.optString("link")
-        require(link.startsWith("https://www.opensubtitles.com/") ||
-            link.startsWith("https://api.opensubtitles.com/")) { "字幕下载地址不安全" }
+        val downloadUri = java.net.URI(link)
+        require(downloadUri.scheme == "https" &&
+            (downloadUri.host == "opensubtitles.com" || downloadUri.host?.endsWith(".opensubtitles.com") == true)) {
+            "字幕下载地址不安全"
+        }
         val name = response.optString("file_name").ifBlank { "subtitle.srt" }
         val connection = (URL(link).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
             readTimeout = 30000
             instanceFollowRedirects = true
+            setRequestProperty("User-Agent", USER_AGENT)
         }
         try {
             check(connection.responseCode in 200..299) { "字幕下载失败（HTTP ${connection.responseCode}）" }
