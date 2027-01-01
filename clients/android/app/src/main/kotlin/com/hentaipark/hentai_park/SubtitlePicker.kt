@@ -94,9 +94,8 @@ internal fun SubtitlePicker(
                                         scope.launch {
                                             try {
                                                 val data = OpenSubtitles.download(context, item.fileId)
-                                                val ext = data.fileName.substringAfterLast('.', "srt")
-                                                    .lowercase().takeIf { it in setOf("srt", "vtt", "ass", "ssa") } ?: "srt"
-                                                val file = File(context.cacheDir, "subtitle_original_${item.fileId}.$ext")
+                                                // The API request explicitly asks for SRT conversion.
+                                                val file = File(context.cacheDir, "subtitle_original_${item.fileId}.srt")
                                                 withContext(Dispatchers.IO) { file.writeBytes(data.bytes) }
                                                 originalFile = file
                                                 translatedFile = null
