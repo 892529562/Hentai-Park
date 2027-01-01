@@ -112,13 +112,13 @@ internal fun SubtitlePicker(
                 }
                 if (selected != null) {
                     Text("已加载：${selected!!.fileName}")
-                    TextButton(enabled = !busy && originalFile != null, onClick = {
+                    TextButton(enabled = !busy && originalFile != null && originalFile?.extension?.lowercase() in setOf("srt", "vtt"), onClick = {
                         busy = true
                         scope.launch {
                             try {
                                 val source = withContext(Dispatchers.IO) { originalFile!!.readText(Charsets.UTF_8) }
                                 val converted = translateSubtitleText(context, source)
-                                val target = File(context.cacheDir, "subtitle_simplified.srt")
+                                val target = File(context.cacheDir, "subtitle_simplified.${originalFile!!.extension.lowercase()}")
                                 withContext(Dispatchers.IO) { target.writeText(converted, Charsets.UTF_8) }
                                 translatedFile = target
                                 onLoaded(Uri.fromFile(target))
