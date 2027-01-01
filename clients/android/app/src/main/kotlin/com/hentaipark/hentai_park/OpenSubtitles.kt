@@ -39,7 +39,7 @@ internal object OpenSubtitles {
     private const val KEY_ALIAS = "hent Park OpenSubtitles API key"
     private const val PREFS = "opensubtitles_credentials"
     private const val PREF_KEY = "encrypted_api_key"
-    private const val USER_AGENT = "HentaiPark Android"
+    private const val USER_AGENT = "HentaiPark Android/0.20.0"
 
     fun hasApiKey(context: Context): Boolean = readApiKey(context).isNotBlank()
 
