@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,7 +83,7 @@ internal fun SubtitlePicker(
                         }
                     }) { Text("自动搜索字幕") }
                     if (results.isNotEmpty()) {
-                        LazyColumn {
+                        LazyColumn(Modifier.heightIn(max = 320.dp)) {
                             items(results) { item ->
                                 Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                     Text("${item.languageName} · ${item.release.ifBlank { item.format }}",
