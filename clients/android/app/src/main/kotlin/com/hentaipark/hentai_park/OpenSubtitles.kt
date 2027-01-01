@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -160,8 +161,20 @@ internal object OpenSubtitles {
         }
         try {
             check(connection.responseCode in 200..299) { "字幕下载失败（HTTP ${connection.responseCode}）" }
-            val bytes = connection.inputStream.use { it.readBytes() }
-            require(bytes.isNotEmpty() && bytes.size <= 8 * 1024 * 1024) { "字幕文件为空或过大" }
+            val bytes = connection.inputStream.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 8 * 1024 * 1024) { "字幕文件超过 8 MB 限制" }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+            require(bytes.isNotEmpty()) { "字幕文件为空" }
             DownloadedSubtitle(name, bytes)
         } finally {
             connection.disconnect()
