@@ -22,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.SeekParameters
@@ -157,6 +158,8 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
     }
     var saveError by remember { mutableStateOf(false) }
     var menu by rememberSaveable { mutableStateOf<String?>(null) }
+    var subtitlePickerOpen by rememberSaveable { mutableStateOf(false) }
+    var externalSubtitleUri by remember { mutableStateOf<Uri?>(null) }
     // 横滑拖进度时每 120 毫秒预览跳转一次，期间不逐次写进度，松手后保存最终位置。
     val seeking = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     var webPosition by rememberSaveable { mutableStateOf<Double?>(null) }
@@ -388,7 +391,7 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
             request.close()
         }
     }
-    LaunchedEffect(lines, line, local) {
+    LaunchedEffect(lines, line, local, externalSubtitleUri) {
         val file = local
         val available = lines
         if (file == null && (available == null || line < 0)) return@LaunchedEffect
@@ -408,7 +411,21 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
                 }
                 player.awaitVideoSurface()
                 playingRoute = route
-                player.setMediaItem(MediaItem.fromUri(uri), resume)
+                val subtitle = externalSubtitleUri
+                val item = if (subtitle == null) MediaItem.fromUri(uri) else {
+                    val mime = when (subtitle.lastPathSegment?.substringAfterLast('.', "srt")?.lowercase()) {
+                        "vtt" -> MimeTypes.TEXT_VTT
+                        "ass", "ssa" -> MimeTypes.TEXT_SSA
+                        else -> MimeTypes.APPLICATION_SUBRIP
+                    }
+                    val configuration = MediaItem.SubtitleConfiguration.Builder(subtitle)
+                        .setMimeType(mime)
+                        .setLanguage("zh")
+                        .setSelectionFlags(androidx.media3.common.C.SELECTION_FLAG_DEFAULT)
+                        .build()
+                    MediaItem.Builder().setUri(uri).setSubtitleConfigurations(listOf(configuration)).build()
+                }
+                player.setMediaItem(item, resume)
             }
             player.prepare()
             player.playWhenReady = wantedPlay && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -698,6 +715,9 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
         if (saveError) TextButton(onClick = { save() }) { Text(prefs.tr("保存失败，请重试")) }
         val fallbackControls = webTarget != null || error != null
         if (!fullscreen || error != null) Row(Modifier.displayCutoutPadding().horizontalScroll(rememberScrollState())) {
+            if (error == null && !work.downloaded) {
+                TextButton(onClick = { subtitlePickerOpen = true }) { Text(prefs.tr("智能字幕")) }
+            }
             if (!fallbackControls && work.chapters.size > 1) {
                 FilterChip(selected = autoplay, onClick = { changeAutoplay(!autoplay) },
                     label = { Text(prefs.tr("自动连播")) })
@@ -731,6 +751,16 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
                     }) }
                 }
             }
+        }
+        if (subtitlePickerOpen) {
+            SubtitlePicker(
+                title = chapter.title.ifBlank { work.title },
+                dismiss = { subtitlePickerOpen = false },
+                onLoaded = { uri ->
+                    externalSubtitleUri = uri
+                    subtitlePickerOpen = false
+                },
+            )
         }
         if (episodeSheetOpen && work.chapters.size > 1) {
             VideoEpisodeSheet(
