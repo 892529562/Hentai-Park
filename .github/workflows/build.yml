@@ -45,11 +45,11 @@ jobs:
             node --input-type=module <<'NODE'
           import { writeFileSync } from 'node:fs';
           import { resolve } from 'node:path';
-          const escape = s => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+          const escape = s => s.replace(/\\\\/g, '\\\\\\\\').replace(/\\n/g, '\\\\n').replace(/\\r/g, '\\\\r');
           writeFileSync('android/key.properties', [
             ['storeFile', resolve('test/signing/release.jks')], ['storePassword', process.env.STORE_PASSWORD],
             ['keyAlias', process.env.KEY_ALIAS], ['keyPassword', process.env.KEY_PASSWORD],
-          ].map(([k, v]) => `${k}=${escape(v)}`).join('\n'));
+          ].map(([k, v]) => `${k}=${escape(v)}`).join('\\n'));
           NODE
             echo 'ANDROID_SIGNED=true' >> "$GITHUB_ENV"
           else
@@ -88,7 +88,6 @@ jobs:
           path: ${{ steps.ffi-key.outputs.path }}
           key: ${{ steps.ffi-key.outputs.key }}
       - name: Add Rust targets
-        if: steps.ffi-cache.outputs.cache-hit != 'true'
         run: |
           case '${{ matrix.platform }}' in
             android) rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android ;;
