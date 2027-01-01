@@ -647,7 +647,7 @@ private fun ChapterVideo(store:ProgressStore,work:LibraryWork,chapter:OfflineCha
                                 onOpenEpisodesSheet = { episodeSheetOpen = true }
                                 onQuality = { index -> switchLine(index) }
                                 onSpeed = { changeSpeed(it) }
-                                onSmartSubtitles = { subtitlePickerOpen = true }
+                                onSmartSubtitles = if (local == null) ({ subtitlePickerOpen = true }) else null
                                 onScrub = { active ->
                                     seeking.set(active)
                                     if (!active) save()
