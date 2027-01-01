@@ -37,7 +37,7 @@ internal fun SubtitlePicker(
     var results by remember { mutableStateOf(emptyList<RemoteSubtitle>()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selected by remember { mutableStateOf<DownloadedSubtitle?>(null) }
+    var selectedName by remember { mutableStateOf<String?>(null) }
     var originalFile by remember { mutableStateOf<File?>(null) }
     var translatedFile by remember { mutableStateOf<File?>(null) }
 
@@ -100,7 +100,7 @@ internal fun SubtitlePicker(
                                                 withContext(Dispatchers.IO) { file.writeBytes(data.bytes) }
                                                 originalFile = file
                                                 translatedFile = null
-                                                selected = data
+                                                selectedName = data.fileName
                                                 onLoaded(Uri.fromFile(file))
                                             } catch (e: Exception) { error = e.message ?: "字幕下载失败" }
                                             finally { busy = false }
