@@ -40,6 +40,16 @@ internal fun SubtitlePicker(
     var originalFile by remember { mutableStateOf<File?>(null) }
     var translatedFile by remember { mutableStateOf<File?>(null) }
 
+    LaunchedEffect(hasKey, title) {
+        if (hasKey && title.isNotBlank() && results.isEmpty()) {
+            busy = true
+            error = null
+            try { results = OpenSubtitles.search(context, title) }
+            catch (e: Exception) { error = e.message ?: "字幕搜索失败" }
+            finally { busy = false }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text("智能字幕") },
