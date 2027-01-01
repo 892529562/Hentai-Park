@@ -95,7 +95,7 @@ internal fun SubtitlePicker(
                                                 val data = OpenSubtitles.download(context, item.fileId)
                                                 val ext = data.fileName.substringAfterLast('.', "srt")
                                                     .lowercase().takeIf { it in setOf("srt", "vtt", "ass", "ssa") } ?: "srt"
-                                                val file = File(context.cacheDir, "subtitle_original.$ext")
+                                                val file = File(context.cacheDir, "subtitle_original_${item.fileId}.$ext")
                                                 withContext(Dispatchers.IO) { file.writeBytes(data.bytes) }
                                                 originalFile = file
                                                 translatedFile = null
@@ -118,7 +118,7 @@ internal fun SubtitlePicker(
                             try {
                                 val source = withContext(Dispatchers.IO) { originalFile!!.readText(Charsets.UTF_8) }
                                 val converted = translateSubtitleText(context, source)
-                                val target = File(context.cacheDir, "subtitle_simplified.${originalFile!!.extension.lowercase()}")
+                                val target = File(context.cacheDir, "${originalFile!!.nameWithoutExtension}_zh.${originalFile!!.extension.lowercase()}")
                                 withContext(Dispatchers.IO) { target.writeText(converted, Charsets.UTF_8) }
                                 translatedFile = target
                                 onLoaded(Uri.fromFile(target))
