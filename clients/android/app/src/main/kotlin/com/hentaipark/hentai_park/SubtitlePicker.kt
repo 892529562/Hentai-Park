@@ -112,7 +112,7 @@ internal fun SubtitlePicker(
                 }
                 if (selected != null) {
                     Text("已加载：${selected!!.fileName}")
-                    TextButton(enabled = !busy && originalFile != null && originalFile?.extension?.lowercase() in setOf("srt", "vtt"), onClick = {
+                    TextButton(enabled = !busy && originalFile != null && (originalFile?.extension?.lowercase()?.let { it == "srt" || it == "vtt" } == true), onClick = {
                         busy = true
                         scope.launch {
                             try {
