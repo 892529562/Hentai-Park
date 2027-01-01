@@ -1,4 +1,5 @@
 name: Android smart subtitles build
+# Build the latest smart-subtitle branch snapshot for all three Android ABIs.
 
 on:
   push:
