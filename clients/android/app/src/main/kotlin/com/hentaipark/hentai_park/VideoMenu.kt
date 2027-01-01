@@ -74,6 +74,7 @@ internal class VideoMenu(
         val onSpeed: (Float) -> Unit,
         val quality: String?,
         val onQuality: (() -> Unit)?,
+        val onSmartSubtitles: (() -> Unit)? = null,
         val captionsAvailable: Boolean,
         val captionsOn: Boolean,
         val onCaptions: () -> Unit,
@@ -207,6 +208,9 @@ internal class VideoMenu(
         if (actions.showSpeed) rows.add(speedRow(pal, narrow))
         actions.onQuality?.let { cb ->
             rows.add(linkRow(pal, R.drawable.video_quality, tr("清晰度"), actions.quality) { done(); cb() })
+        }
+        actions.onSmartSubtitles?.let { cb ->
+            rows.add(linkRow(pal, R.drawable.video_captions, tr("智能字幕"), null) { done(); cb() })
         }
         if (actions.showCaptions) rows.add(toggleRow(pal, R.drawable.video_captions, tr("字幕"), actions.captionsAvailable,
             actions.captionsOn, tr("这个视频没有字幕"), actions.onCaptions))
