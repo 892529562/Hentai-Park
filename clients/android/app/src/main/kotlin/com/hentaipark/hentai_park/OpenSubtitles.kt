@@ -96,44 +96,56 @@ internal object OpenSubtitles {
         require(title.isNotBlank()) { "缺少视频标题" }
         val key = readApiKey(context)
         require(key.isNotBlank()) { "请先在字幕设置中填写 OpenSubtitles API Key" }
-        val languages = "en,zh-cn,zh-tw"
-        val query = "languages=" + encode(languages) + "&query=" + encode(title.trim().lowercase())
-        val json = request("$BASE/subtitles?$query", "GET", key, null)
-        val rows = json.optJSONArray("data") ?: JSONArray()
-        buildList {
-            for (i in 0 until rows.length()) {
-                val row = rows.optJSONObject(i) ?: continue
-                val attrs = row.optJSONObject("attributes") ?: continue
-                val files = attrs.optJSONArray("files") ?: JSONArray()
-                val file = files.optJSONObject(0) ?: continue
-                val id = file.optLong("file_id", -1L)
-                if (id <= 0) continue
-                val lang = attrs.optString("language").lowercase()
-                add(
-                    RemoteSubtitle(
-                        fileId = id,
-                        language = lang,
-                        languageName = when (lang) {
-                            "zh-cn", "zh" -> "简体中文"
-                            "zh-tw" -> "繁体中文"
-                            "en" -> "English"
-                            else -> lang
-                        },
-                        release = attrs.optString("release").ifBlank { attrs.optString("feature_details") },
-                        format = file.optString("file_name").substringAfterLast('.', "srt"),
-                        downloads = attrs.optInt("download_count"),
-                        hearingImpaired = attrs.optBoolean("hearing_impaired"),
+
+        fun parse(json: JSONObject): List<RemoteSubtitle> {
+            val rows = json.optJSONArray("data") ?: JSONArray()
+            return buildList {
+                for (i in 0 until rows.length()) {
+                    val row = rows.optJSONObject(i) ?: continue
+                    val attrs = row.optJSONObject("attributes") ?: continue
+                    val files = attrs.optJSONArray("files") ?: JSONArray()
+                    val file = files.optJSONObject(0) ?: continue
+                    val id = file.optLong("file_id", -1L)
+                    if (id <= 0) continue
+                    val lang = attrs.optString("language").lowercase()
+                    val details = attrs.optJSONObject("feature_details")
+                    add(
+                        RemoteSubtitle(
+                            fileId = id,
+                            language = lang,
+                            languageName = when (lang) {
+                                "zh-cn", "zh" -> "简体中文"
+                                "zh-tw" -> "繁体中文"
+                                "en" -> "English"
+                                else -> lang
+                            },
+                            release = attrs.optString("release").ifBlank {
+                                details?.optString("title").orEmpty()
+                            },
+                            format = file.optString("file_name").substringAfterLast('.', "srt"),
+                            downloads = attrs.optInt("download_count"),
+                            hearingImpaired = attrs.optBoolean("hearing_impaired"),
+                        )
                     )
-                )
+                }
             }
-        }.sortedWith(
+        }
+
+        fun query(languages: String): String =
+            "languages=" + encode(languages) + "&query=" + encode(title.trim().lowercase())
+
+        // Search simplified Chinese first. Only broaden to traditional Chinese and
+        // English when no simplified-Chinese result exists.
+        val simplified = parse(request("$BASE/subtitles?${query("zh-cn")}", "GET", key, null))
+        val results = if (simplified.isNotEmpty()) simplified else
+            parse(request("$BASE/subtitles?${query("en,zh-tw")}", "GET", key, null))
+        results.sortedWith(
             compareBy<RemoteSubtitle> {
                 when (it.language) {
-                    "zh-cn" -> 0
-                    "zh" -> 1
-                    "zh-tw" -> 2
-                    "en" -> 3
-                    else -> 4
+                    "zh-cn", "zh" -> 0
+                    "zh-tw" -> 1
+                    "en" -> 2
+                    else -> 3
                 }
             }.thenByDescending { it.downloads }
         )
@@ -181,7 +193,7 @@ internal object OpenSubtitles {
         }
     }
 
-    private fun request(url: String, method: String, key: String, body: ByteArray?): JSONObject {
+    private fun request(url: String, method: String, key: String, body: ByteArray?, retry: Int = 0): JSONObject {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
@@ -198,6 +210,11 @@ internal object OpenSubtitles {
         try {
             if (body != null) connection.outputStream.use { it.write(body) }
             val status = connection.responseCode
+            if (status == 429 && retry < 1) {
+                connection.disconnect()
+                Thread.sleep(2000)
+                return request(url, method, key, body, retry + 1)
+            }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText() }.orEmpty()
             check(status in 200..299) {
