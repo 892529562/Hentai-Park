@@ -1,0 +1,18 @@
+name: Android smart subtitles build
+
+on:
+  push:
+    branches:
+      - feature/smart-subtitles-android
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    uses: ./.github/workflows/build.yml
+    with:
+      matrix: '{"include":[{"platform":"android","os":"ubuntu-24.04","arch":"arm64-armv7-x64"}]}'
+      release: false
+    secrets: inherit
