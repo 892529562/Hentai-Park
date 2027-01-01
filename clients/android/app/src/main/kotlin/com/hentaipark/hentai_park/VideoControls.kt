@@ -106,6 +106,7 @@ internal class VideoControls(
     var onQuality: ((Int) -> Unit)? = null
     var onSpeed: ((Float) -> Unit)? = null
     var onScrub: ((Boolean) -> Unit)? = null
+    var onSmartSubtitles: (() -> Unit)? = null
     var volume: (() -> Float)? = null
     var changeVolume: ((Float) -> Unit)? = null
     var mute: (() -> Unit)? = null
@@ -684,6 +685,7 @@ internal class VideoControls(
             onSpeed = { applyUserSpeed(it, true) },
             quality = qualities.getOrNull(qualityIndex),
             onQuality = if (qualityCollapsed) ({ view.post { showQualityPicker(anchor) } }) else null,
+            onSmartSubtitles = onSmartSubtitles,
             captionsAvailable = captionsAvailable(),
             captionsOn = captionsOn(),
             onCaptions = { toggleCaptions() },
